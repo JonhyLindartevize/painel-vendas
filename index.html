@@ -1905,7 +1905,10 @@ init();
 <div id="natal-neve"></div>
 <script>
 (function(){
-  if(Date.now()>Date.parse('2027-01-06T23:59:59-03:00')){document.getElementById('natal-neve').remove();document.getElementById('natal-luzes').remove();return;}
+  const FIM_NATAL=Date.parse('2026-12-25T23:59:59-03:00');
+  const tirar=()=>{document.getElementById('natal-neve')?.remove();document.getElementById('natal-luzes')?.remove();};
+  if(Date.now()>FIM_NATAL){tirar();return;}
+  setTimeout(tirar,Math.min(FIM_NATAL-Date.now(),2147483000));
   const neve=document.getElementById('natal-neve');
   const simbolos=['❄','❅','❆','•'];
   for(let i=0;i<45;i++){
