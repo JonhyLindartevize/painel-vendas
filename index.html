@@ -272,7 +272,14 @@ body::after{content:'';position:fixed;width:600px;height:600px;bottom:-120px;rig
 .pchip small{font-weight:500;opacity:.8;font-size:.72rem;margin-left:4px}
 .pc-zero{color:#4b5563;font-size:1.3rem;font-weight:700;padding:5px 14px}
 @media(max-width:640px){.pcols{gap:14px}.pcol-lbl{font-size:.55rem}.pchip{font-size:.85rem;padding:4px 10px}.pchip b{font-size:1rem}}
-.plist{flex:1;overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:12px;margin-top:6px;padding-right:4px}
+/* scrollbar no tema da pagina */
+*{scrollbar-width:thin;scrollbar-color:rgba(247,203,53,.55) rgba(255,255,255,.05)}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:rgba(255,255,255,.04);border-radius:10px}
+*::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--gold),#b8860b);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background:var(--gold)}
+*::-webkit-scrollbar-corner{background:transparent}
+.plist{flex:1;overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:12px;margin-top:6px;padding-right:10px}
 .pcard{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 22px;display:flex;flex-direction:column;gap:9px}
 .plist.dense .pcard{padding:10px 18px;gap:6px}
 .pcard-top{display:flex;align-items:center;gap:16px}
