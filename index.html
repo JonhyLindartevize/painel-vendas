@@ -281,8 +281,15 @@ body::after{content:'';position:fixed;width:600px;height:600px;bottom:-120px;rig
 *::-webkit-scrollbar-corner{background:transparent}
 .plist{flex:1;overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:12px;margin-top:6px;padding-right:10px}
 .pcard{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 22px;display:flex;flex-direction:column;gap:9px}
+.pcard.r1{background:rgba(245,197,24,.12);border-color:rgba(245,197,24,.35);box-shadow:0 0 18px rgba(245,197,24,.07)}
+.pcard.r2{background:rgba(176,190,197,.08);border-color:rgba(176,190,197,.2)}
+.pcard.r3{background:rgba(205,127,50,.1);border-color:rgba(205,127,50,.25)}
 .plist.dense .pcard{padding:10px 18px;gap:6px}
 .pcard-top{display:flex;align-items:center;gap:16px}
+.pdia{margin-top:10px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:11px 18px;backdrop-filter:blur(12px)}
+.pdia-h{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:#22c55e;font-weight:800;margin-bottom:9px}
+.pdia-list{display:flex;flex-wrap:wrap;gap:8px}
+.ped{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:999px;padding:3px 13px 3px 3px;font-size:.88rem;font-weight:600;color:var(--text)}
 .pdocs{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding-left:58px}
 .plist.dense .pdocs{padding-left:48px}
 .pdocs-lbl{font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
@@ -1131,18 +1138,25 @@ function renderPendencias(){
   set('pend-p1',tot.p1!=null?tot.p1:'–'); set('pend-p2',tot.p2!=null?tot.p2:'–');
   if(d.last_sync){const m=Math.max(0,Math.round((Date.now()-Date.parse(d.last_sync))/60000));set('pend-sync',m<1?'agora':(m<60?('há '+m+' min'):('há '+Math.round(m/60)+'h')));}
   const por=d.por_atendente||{};
+  const roster=(d.atendentes&&d.atendentes.length)?d.atendentes:Object.keys(por);
   const rows=Object.keys(por).map(nome=>{const a=por[nome]||{};const p1=a.p1||{qtd:0},p2=a.p2||{qtd:0};return{nome,p1,p2,docs:a.docs_faltantes||{},tot:(p1.qtd||0)+(p2.qtd||0)};}).filter(r=>r.tot>0).sort((a,b)=>b.tot-a.tot);
-  if(!rows.length){el.className='plist';el.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:60px 20px;text-align:center"><div style="font-size:3rem">✅</div><div style="color:var(--fg);font-size:1.5rem;font-weight:700">Nenhuma pendência nova</div><div style="color:var(--muted);font-size:1rem;max-width:520px;line-height:1.6">A medição começou agora. Conforme novos contratos forem enviados para assinatura e assinados, as pendências de cada atendente aparecem aqui.</div></div>';return;}
+  const comPend=new Set(rows.map(r=>r.nome));
+  const emdia=roster.filter(n=>!comPend.has(n));
+  const MED=['g','s','b'];
+  const emdiaHTML=emdia.length?`<div class="pdia"><div class="pdia-h">✅ Em dia — sem pendência (${emdia.length})</div><div class="pdia-list">${emdia.map(n=>`<span class="ped">${ravP(n,26)}${pEsc(n)}</span>`).join('')}</div></div>`:'';
+  if(!rows.length){el.className='plist';el.innerHTML=emdiaHTML?('<div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:34px 20px 14px;text-align:center"><div style="font-size:2.6rem">✅</div><div style="color:var(--fg);font-size:1.4rem;font-weight:700">Todo mundo em dia!</div><div style="color:var(--muted);font-size:.95rem">Nenhum contrato pendente de assinatura ou transferência.</div></div>'+emdiaHTML):'<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:60px 20px;text-align:center"><div style="font-size:3rem">✅</div><div style="color:var(--fg);font-size:1.5rem;font-weight:700">Nenhuma pendência</div></div>';return;}
   el.className='plist'+(rows.length>7?' dense':'');
   el.innerHTML=rows.map((r,i)=>{
     const p1=r.p1,p2=r.p2;
+    const cls=i<3?MED[i]:'n';
+    const rankCls=i<3?(' r'+(i+1)):'';
     const c1=p1.qtd?`<span class="pchip pc-env"><b>${p1.qtd}</b>${p1.dias!=null?`<small>${p1.dias}d</small>`:''}</span>`:'<span class="pc-zero">—</span>';
     const c2=p2.qtd?`<span class="pchip pc-ass"><b>${p2.qtd}</b>${p2.dias!=null?`<small>${p2.dias}d</small>`:''}</span>`:'<span class="pc-zero">—</span>';
     const docs=Object.entries(r.docs||{}).sort((a,b)=>b[1]-a[1]).slice(0,7);
     const pills=docs.map(([k,v])=>`<span class="ppill">${pEsc(k)}<b>${v}</b></span>`).join('');
     const docsLine=(p2.qtd&&pills)?`<div class="pdocs"><span class="pdocs-lbl">📄 falta p/ concluir:</span>${pills}</div>`:(p2.qtd?`<div class="pdocs"><span class="pdocs-lbl" style="color:#22c55e">✅ documentos completos</span></div>`:'');
-    return `<div class="pcard" data-name="${pEsc(r.nome)}"><div class="pcard-top"><div class="rbadge n">${i+1}</div>${ravP(r.nome)}<span class="rname">${pEsc(r.nome)}</span><div class="pcols"><div class="pcol"><span class="pcol-lbl">📨 não assinado</span>${c1}</div><div class="pcol"><span class="pcol-lbl">✍️ não movido</span>${c2}</div></div></div>${docsLine}</div>`;
-  }).join('');
+    return `<div class="pcard${rankCls}" data-name="${pEsc(r.nome)}"><div class="pcard-top"><div class="rbadge ${cls}">${i+1}</div>${ravP(r.nome)}<span class="rname">${pEsc(r.nome)}</span><div class="pcols"><div class="pcol"><span class="pcol-lbl">📨 não assinado</span>${c1}</div><div class="pcol"><span class="pcol-lbl">✍️ não movido</span>${c2}</div></div></div>${docsLine}</div>`;
+  }).join('')+emdiaHTML;
 }
 function plusFor(name){
   const sem=plusData&&plusData.semanas&&plusData.semanas[weekMonForOff(weekOff)];
