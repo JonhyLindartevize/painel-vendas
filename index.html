@@ -261,7 +261,9 @@ body::after{content:'';position:fixed;width:600px;height:600px;bottom:-120px;rig
 #view-tabela{background:radial-gradient(ellipse at 50% 0%,rgba(245,197,24,.08) 0%,transparent 60%),var(--bg)}
 #view-tabela-acidente{background:radial-gradient(ellipse at 75% 50%,rgba(239,68,68,.15) 0%,transparent 55%),var(--bg)}
 #view-tabela-loas{background:radial-gradient(ellipse at 40% 35%,rgba(6,182,212,.15) 0%,transparent 55%),var(--bg)}
-#view-pendencias{background:radial-gradient(ellipse at 70% 10%,rgba(245,197,24,.14) 0%,transparent 58%),var(--bg)}
+#view-pend-hoje{background:radial-gradient(ellipse at 70% 10%,rgba(245,197,24,.14) 0%,transparent 58%),var(--bg)}
+#view-pend-semana{background:radial-gradient(ellipse at 30% 12%,rgba(124,58,237,.16) 0%,transparent 58%),var(--bg)}
+#view-pend-mes{background:radial-gradient(ellipse at 50% 8%,rgba(37,99,235,.15) 0%,transparent 58%),var(--bg)}
 .pcols{display:flex;gap:26px;margin-left:auto;align-items:center}
 .pcol{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .pcol-lbl{font-size:.62rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
@@ -522,16 +524,36 @@ body::after{content:'';position:fixed;width:600px;height:600px;bottom:-120px;rig
     <div class="rlist" id="list-loas"></div>
   </div>
 
-  <!-- ── VIEW: PENDÊNCIAS DE CONTRATO (por atendente) — dados do ClickUp via VPS ── -->
-  <div id="view-pendencias" class="view">
-    <div class="vtitle"><span class="vicon">📑</span><span class="vtxt">Contratos — Pendências</span>
+  <!-- ── VIEWS: PENDÊNCIAS DE CONTRATO por período (Hoje / Semana / Mês) — ClickUp via VPS, SEM PII ── -->
+  <div id="view-pend-hoje" class="view">
+    <div class="vtitle"><span class="vicon">📑</span><span class="vtxt">Pendências — Hoje</span>
       <div class="stats-strip">
-        <div class="sc hi"><div class="sc-lbl">📨 Enviados · não assinados</div><div class="sc-val" id="pend-p1">–</div></div>
-        <div class="sc hi"><div class="sc-lbl">✍️ Assinados · não movidos</div><div class="sc-val" id="pend-p2">–</div></div>
-        <div class="sc"><div class="sc-lbl">🔄 Atualizado</div><div class="sc-val" id="pend-sync">–</div></div>
+        <div class="sc hi"><div class="sc-lbl">📨 Enviados · não assinados</div><div class="sc-val" id="ph-hoje-p1">–</div></div>
+        <div class="sc hi"><div class="sc-lbl">✍️ Assinados · não movidos</div><div class="sc-val" id="ph-hoje-p2">–</div></div>
+        <div class="sc"><div class="sc-lbl">🔄 Atualizado</div><div class="sc-val" id="ph-hoje-sync">–</div></div>
       </div>
     </div>
-    <div class="rlist" id="list-pendencias"></div>
+    <div class="rlist" id="list-pend-hoje"></div>
+  </div>
+  <div id="view-pend-semana" class="view">
+    <div class="vtitle"><span class="vicon">📑</span><span class="vtxt">Pendências — Semana</span>
+      <div class="stats-strip">
+        <div class="sc hi"><div class="sc-lbl">📨 Enviados · não assinados</div><div class="sc-val" id="ph-semana-p1">–</div></div>
+        <div class="sc hi"><div class="sc-lbl">✍️ Assinados · não movidos</div><div class="sc-val" id="ph-semana-p2">–</div></div>
+        <div class="sc"><div class="sc-lbl">🔄 Atualizado</div><div class="sc-val" id="ph-semana-sync">–</div></div>
+      </div>
+    </div>
+    <div class="rlist" id="list-pend-semana"></div>
+  </div>
+  <div id="view-pend-mes" class="view">
+    <div class="vtitle"><span class="vicon">📑</span><span class="vtxt">Pendências — Mês</span>
+      <div class="stats-strip">
+        <div class="sc hi"><div class="sc-lbl">📨 Enviados · não assinados</div><div class="sc-val" id="ph-mes-p1">–</div></div>
+        <div class="sc hi"><div class="sc-lbl">✍️ Assinados · não movidos</div><div class="sc-val" id="ph-mes-p2">–</div></div>
+        <div class="sc"><div class="sc-lbl">🔄 Atualizado</div><div class="sc-val" id="ph-mes-sync">–</div></div>
+      </div>
+    </div>
+    <div class="rlist" id="list-pend-mes"></div>
   </div>
 </div>
 
@@ -556,7 +578,7 @@ const GVIZ     = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq`;
 const VIEW_MS  = 15000;
 const REF_MS   = 15000;
 const MAX_R    = 50;
-const VIEWS    = ['podio','hoje','semana','tabela','mes','acidente','tabela-acidente','loas','tabela-loas','pendencias'];
+const VIEWS    = ['podio','hoje','semana','tabela','mes','acidente','tabela-acidente','loas','tabela-loas','pend-hoje','pend-semana','pend-mes'];
 
 // ═══════════════════════════════════
 // UTILS
@@ -1132,32 +1154,49 @@ const PEND_URL='https://judicial.lindartevize.cloud/vendas-pendencias.json';
 let pendData=null;
 function pEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 async function fetchPendencias(){try{const r=await fetch(PEND_URL,{cache:'no-store'});if(r.ok){pendData=await r.json();renderPendencias();}}catch(e){}}
-function renderPendencias(){
-  const el=document.getElementById('list-pendencias');if(!el)return;
-  const d=pendData||{},tot=d.totais||{};
-  set('pend-p1',tot.p1!=null?tot.p1:'–'); set('pend-p2',tot.p2!=null?tot.p2:'–');
-  if(d.last_sync){const m=Math.max(0,Math.round((Date.now()-Date.parse(d.last_sync))/60000));set('pend-sync',m<1?'agora':(m<60?('há '+m+' min'):('há '+Math.round(m/60)+'h')));}
-  const por=d.por_atendente||{};
-  const roster=(d.atendentes&&d.atendentes.length)?d.atendentes:Object.keys(por);
-  const rows=Object.keys(por).map(nome=>{const a=por[nome]||{};const p1=a.p1||{qtd:0},p2=a.p2||{qtd:0};return{nome,p1,p2,docs:a.docs_faltantes||{},tot:(p1.qtd||0)+(p2.qtd||0)};}).filter(r=>r.tot>0).sort((a,b)=>b.tot-a.tot);
+function pendInPer(data,per){
+  if(!data)return false;
+  const d=new Date(data+'T00:00:00'),n=new Date();
+  if(per==='hoje')return d.toDateString()===n.toDateString();
+  if(per==='mes')return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth();
+  if(per==='semana'){const mon=new Date(n);mon.setHours(0,0,0,0);const dow=(n.getDay()+6)%7;mon.setDate(n.getDate()-dow);return d>=mon;}
+  return true;
+}
+function pendDias(ds){const v=ds.filter(Boolean).sort();if(!v.length)return null;const a=new Date(v[0]+'T00:00:00'),n=new Date();n.setHours(0,0,0,0);return Math.max(0,Math.round((n-a)/86400000));}
+const PERLBL={hoje:'hoje',semana:'nesta semana',mes:'neste mês'};
+function renderPend(per){
+  const el=document.getElementById('list-pend-'+per);if(!el)return;
+  const d=pendData||{};
+  const items=(d.items||[]).filter(i=>pendInPer(i.data,per));
+  const roster=(d.atendentes&&d.atendentes.length)?d.atendentes:[...new Set((d.items||[]).map(i=>i.at))];
+  set('ph-'+per+'-p1',items.filter(i=>i.tipo==='p1').length);
+  set('ph-'+per+'-p2',items.filter(i=>i.tipo==='p2').length);
+  if(d.last_sync){const m=Math.max(0,Math.round((Date.now()-Date.parse(d.last_sync))/60000));set('ph-'+per+'-sync',m<1?'agora':(m<60?('há '+m+' min'):('há '+Math.round(m/60)+'h')));}
+  const g={};
+  items.forEach(i=>{const a=g[i.at]||(g[i.at]={p1:0,p2:0,docs:{},d1:[],d2:[]});
+    if(i.tipo==='p1'){a.p1++;a.d1.push(i.data);}else{a.p2++;a.d2.push(i.data);(i.cats||[]).forEach(c=>a.docs[c]=(a.docs[c]||0)+1);}});
+  const MED=['g','s','b'];
+  const rows=Object.keys(g).map(nome=>{const a=g[nome];return{nome,p1:a.p1,p2:a.p2,docs:a.docs,d1:a.d1,d2:a.d2,tot:a.p1+a.p2};}).filter(r=>r.tot>0).sort((a,b)=>b.tot-a.tot);
   const comPend=new Set(rows.map(r=>r.nome));
   const emdia=roster.filter(n=>!comPend.has(n));
-  const MED=['g','s','b'];
-  const emdiaHTML=emdia.length?`<div class="pdia"><div class="pdia-h">✅ Em dia — sem pendência (${emdia.length})</div><div class="pdia-list">${emdia.map(n=>`<span class="ped">${ravP(n,26)}${pEsc(n)}</span>`).join('')}</div></div>`:'';
-  if(!rows.length){el.className='plist';el.innerHTML=emdiaHTML?('<div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:34px 20px 14px;text-align:center"><div style="font-size:2.6rem">✅</div><div style="color:var(--fg);font-size:1.4rem;font-weight:700">Todo mundo em dia!</div><div style="color:var(--muted);font-size:.95rem">Nenhum contrato pendente de assinatura ou transferência.</div></div>'+emdiaHTML):'<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:60px 20px;text-align:center"><div style="font-size:3rem">✅</div><div style="color:var(--fg);font-size:1.5rem;font-weight:700">Nenhuma pendência</div></div>';return;}
+  const emdiaHTML=emdia.length?`<div class="pdia"><div class="pdia-h">✅ Em dia ${PERLBL[per]} (${emdia.length})</div><div class="pdia-list">${emdia.map(n=>`<span class="ped">${ravP(n,26)}${pEsc(n)}</span>`).join('')}</div></div>`:'';
+  let antigasHTML='';
+  if(per==='mes'){const nd=new Date(),fm=new Date(nd.getFullYear(),nd.getMonth(),1);const old=(d.items||[]).filter(i=>i.data&&new Date(i.data+'T00:00:00')<fm);
+    if(old.length)antigasHTML=`<div class="pdia" style="border-color:rgba(245,166,35,.3)"><div class="pdia-h" style="color:#f5a623;margin:0">⏳ ${old.length} pendência(s) anteriores a este mês — detalhe no painel completo</div></div>`;}
+  if(!rows.length){el.className='plist';el.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:30px 20px 12px;text-align:center"><div style="font-size:2.4rem">✅</div><div style="color:var(--fg);font-size:1.35rem;font-weight:700">Nenhuma pendência '+PERLBL[per]+'</div></div>'+emdiaHTML+antigasHTML;return;}
   el.className='plist'+(rows.length>7?' dense':'');
   el.innerHTML=rows.map((r,i)=>{
-    const p1=r.p1,p2=r.p2;
-    const cls=i<3?MED[i]:'n';
-    const rankCls=i<3?(' r'+(i+1)):'';
-    const c1=p1.qtd?`<span class="pchip pc-env"><b>${p1.qtd}</b>${p1.dias!=null?`<small>${p1.dias}d</small>`:''}</span>`:'<span class="pc-zero">—</span>';
-    const c2=p2.qtd?`<span class="pchip pc-ass"><b>${p2.qtd}</b>${p2.dias!=null?`<small>${p2.dias}d</small>`:''}</span>`:'<span class="pc-zero">—</span>';
+    const cls=i<3?MED[i]:'n';const rankCls=i<3?(' r'+(i+1)):'';
+    const d1=pendDias(r.d1),d2=pendDias(r.d2);
+    const c1=r.p1?`<span class="pchip pc-env"><b>${r.p1}</b>${d1!=null?`<small>${d1}d</small>`:''}</span>`:'<span class="pc-zero">—</span>';
+    const c2=r.p2?`<span class="pchip pc-ass"><b>${r.p2}</b>${d2!=null?`<small>${d2}d</small>`:''}</span>`:'<span class="pc-zero">—</span>';
     const docs=Object.entries(r.docs||{}).sort((a,b)=>b[1]-a[1]).slice(0,7);
     const pills=docs.map(([k,v])=>`<span class="ppill">${pEsc(k)}<b>${v}</b></span>`).join('');
-    const docsLine=(p2.qtd&&pills)?`<div class="pdocs"><span class="pdocs-lbl">📄 falta p/ concluir:</span>${pills}</div>`:(p2.qtd?`<div class="pdocs"><span class="pdocs-lbl" style="color:#22c55e">✅ documentos completos</span></div>`:'');
-    return `<div class="pcard${rankCls}" data-name="${pEsc(r.nome)}"><div class="pcard-top"><div class="rbadge ${cls}">${i+1}</div>${ravP(r.nome)}<span class="rname">${pEsc(r.nome)}</span><div class="pcols"><div class="pcol"><span class="pcol-lbl">📨 não assinado</span>${c1}</div><div class="pcol"><span class="pcol-lbl">✍️ não movido</span>${c2}</div></div></div>${docsLine}</div>`;
-  }).join('')+emdiaHTML;
+    const docsLine=(r.p2&&pills)?`<div class="pdocs"><span class="pdocs-lbl">📄 falta p/ concluir:</span>${pills}</div>`:(r.p2?`<div class="pdocs"><span class="pdocs-lbl" style="color:#22c55e">✅ documentos completos</span></div>`:'');
+    return `<div class="pcard${rankCls}"><div class="pcard-top"><div class="rbadge ${cls}">${i+1}</div>${ravP(r.nome)}<span class="rname">${pEsc(r.nome)}</span><div class="pcols"><div class="pcol"><span class="pcol-lbl">📨 não assinado</span>${c1}</div><div class="pcol"><span class="pcol-lbl">✍️ não movido</span>${c2}</div></div></div>${docsLine}</div>`;
+  }).join('')+emdiaHTML+antigasHTML;
 }
+function renderPendencias(){renderPend('hoje');renderPend('semana');renderPend('mes');}
 function plusFor(name){
   const sem=plusData&&plusData.semanas&&plusData.semanas[weekMonForOff(weekOff)];
   if(!sem)return null;
