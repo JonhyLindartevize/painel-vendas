@@ -1152,8 +1152,12 @@ async function fetchPlus(){try{const r=await fetch(PLUS_URL,{cache:'no-store'});
 /* ── PENDÊNCIAS DE CONTRATO (por atendente) — ClickUp via VPS ── */
 const PEND_URL='https://judicial.lindartevize.cloud/vendas-pendencias.json';
 let pendData=null;
+/* [2026-12-10] atendentes que saíram da equipe — filtra do painel (também removidos no coletor da VPS) */
+const EX_ATEND=new Set(['alanna','alissa','bruna','evelin','jonata','luciene','renan','thais','vitoria','wellington']);
+function _nrmAt(s){return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toLowerCase();}
+function exAtend(d){if(d){if(Array.isArray(d.atendentes))d.atendentes=d.atendentes.filter(a=>!EX_ATEND.has(_nrmAt(a)));if(Array.isArray(d.items))d.items=d.items.filter(i=>!EX_ATEND.has(_nrmAt(i.at)));}return d;}
 function pEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
-async function fetchPendencias(){try{const r=await fetch(PEND_URL,{cache:'no-store'});if(r.ok){pendData=await r.json();renderPendencias();}}catch(e){}}
+async function fetchPendencias(){try{const r=await fetch(PEND_URL,{cache:'no-store'});if(r.ok){pendData=exAtend(await r.json());renderPendencias();}}catch(e){}}
 function pendInPer(data,per){
   if(!data)return false;
   const d=new Date(data+'T00:00:00'),n=new Date();
